@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Rebar Pyramid Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0e1110;
+        --bg-raise: #161a18;
+        --bg-panel: #1a1f1c;
+        --bg-inset: #111513;
+        --line: #2a322d;
+        --line-soft: #222824;
+        --steel: #8d9791;
+        --steel-block: #4a554e;
+        --steel-block-edge: #67736b;
+        --green: #046a38;
+        --green-bright: #1fae5f;
+        --green-text: #3ecf7f;
+        --ink: #f2f5f2;
+        --muted: #a7b3ab;
+        --faint: #77837b;
+        --amber: #f2b33d;
+        --amber-bg: rgba(242, 179, 61, 0.1);
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; overscroll-behavior: none; }
+      body {
+        background:
+          repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(255,255,255,0.014) 47px, rgba(255,255,255,0.014) 48px),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Barlow", system-ui, -apple-system, sans-serif;
+        font-size: 17px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input { font: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- heading ---------- */
+      .masthead { border-top: 6px solid var(--green); padding-top: 14px; margin-bottom: 16px; }
+      h1 {
+        font-family: "Barlow Condensed", "Barlow", sans-serif;
+        font-weight: 700;
+        font-size: clamp(30px, 7vw, 44px);
+        letter-spacing: 0.01em;
+        line-height: 1.02;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+      h1 .accent { color: var(--green-text); }
+      .lede { color: var(--muted); margin: 0 0 20px; max-width: 56ch; font-size: 16.5px; }
+      .lede strong { color: var(--ink); font-weight: 600; }
+
+      /* ---------- mode tabs ---------- */
+      .tabs {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+        background: var(--bg-raise); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 6px; margin-bottom: 16px;
+      }
+      .tab {
+        appearance: none; border: 0; cursor: pointer;
+        background: transparent; color: var(--muted);
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        font-size: 19px; letter-spacing: 0.04em; text-transform: uppercase;
+        padding: 10px 8px; border-radius: 6px; min-height: 48px;
+      }
+      .tab[aria-selected="true"] { background: var(--green); color: #fff; }
+      .tab:focus-visible { outline: 3px solid var(--green-text); outline-offset: 2px; }
+
+      /* ---------- input panel ---------- */
+      .panel {
+        background: var(--bg-panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px 16px 20px; margin-bottom: 16px;
+      }
+      .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .fields.single { grid-template-columns: 1fr; max-width: 420px; }
+      @media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
+      .field label {
+        display: block; font-family: "Barlow Condensed", sans-serif;
+        font-weight: 600; font-size: 18px; letter-spacing: 0.05em;
+        text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+      }
+      .field label .unit { color: var(--green-text); }
+      .stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; }
+      .step-btn {
+        appearance: none; border: 1px solid var(--line); cursor: pointer;
+        background: var(--bg-raise); color: var(--ink);
+        font-size: 26px; font-weight: 700; line-height: 1;
+        border-radius: 8px; min-height: 60px;
+        display: flex; align-items: center; justify-content: center;
+        user-select: none; -webkit-user-select: none; touch-action: manipulation;
+      }
+      .step-btn:active { background: var(--green); border-color: var(--green); color: #fff; }
+      .step-btn:focus-visible { outline: 3px solid var(--green-text); outline-offset: 2px; }
+      .stepper input {
+        width: 100%; min-width: 0; text-align: center;
+        background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+        color: var(--ink); font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+        font-weight: 700; font-size: 32px; padding: 8px 4px; min-height: 60px;
+        -moz-appearance: textfield; appearance: textfield;
+      }
+      .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      .stepper input:focus { outline: 3px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+      .field .hint { color: var(--faint); font-size: 14.5px; margin: 8px 2px 0; }
+
+      /* ---------- bundle weight presets (quick fill, above the weight box) ---------- */
+      .presets { margin-top: 18px; }
+      .presets-inline { margin: 0 0 10px; }
+      .presets-label {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase;
+        color: var(--muted); margin-bottom: 8px;
+      }
+      .presets-inline .presets-label { font-size: 16px; margin-bottom: 6px; }
+      .presets-label .unit { color: var(--green-text); }
+      .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .presets-inline .preset-btn { min-height: 62px; padding: 8px 4px 9px; }
+      .presets-inline .preset-btn .preset-len { font-size: 24px; }
+      .presets-inline .preset-btn .preset-wt { font-size: 13px; line-height: 1.2; }
+      .preset-btn {
+        appearance: none; border: 1px solid var(--line); cursor: pointer;
+        background: var(--bg-raise); color: var(--ink);
+        border-radius: 8px; min-height: 68px; padding: 10px 6px 11px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        touch-action: manipulation;
+      }
+      .preset-btn .preset-len {
+        font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700;
+        font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums;
+      }
+      .preset-btn .preset-wt { font-size: 14.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .preset-btn:active { border-color: var(--green-bright); }
+      .preset-btn:focus-visible { outline: 3px solid var(--green-text); outline-offset: 2px; }
+      .preset-btn.is-active { background: var(--green); border-color: #2fbf71; color: #fff; }
+      .preset-btn.is-active .preset-wt { color: #c9f2da; }
+      .presets-hint { color: var(--faint); font-size: 14.5px; margin: 8px 2px 0; }
+
+      /* ---------- conversion strip ---------- */
+      .conversion {
+        margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 14px;
+        font-size: 16.5px; color: var(--muted);
+      }
+      .conversion .math { color: var(--ink); font-weight: 600; }
+      .conversion .bundle-count, .conversion .spool-count { color: var(--green-text); font-weight: 700; }
+      .tab-note {
+        margin: 14px 2px 0; padding-top: 12px; border-top: 1px solid var(--line-soft);
+        color: var(--faint); font-size: 14.5px; line-height: 1.5;
+      }
+      .tab-note strong { color: var(--muted); font-weight: 600; }
+      .note {
+        margin-top: 12px; border: 1px solid rgba(242,179,61,0.45);
+        background: var(--amber-bg); color: #f6cf7d;
+        border-radius: 8px; padding: 10px 12px; font-size: 15.5px; font-weight: 500;
+      }
+      .note.green-note {
+        border-color: rgba(62,207,127,0.4); background: rgba(4,106,56,0.18); color: #9fe8bd;
+      }
+      .note[hidden] { display: none; }
+      .math-line {
+        margin-top: 14px; color: var(--muted);
+        font-size: 16.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+      }
+      .math-line strong { color: var(--ink); }
+      .math-line[hidden] { display: none; }
+
+      /* ---------- result ---------- */
+      .result {
+        background: linear-gradient(180deg, #1d2a22, var(--bg-panel) 55%);
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px 16px 22px; margin-bottom: 16px; text-align: center;
+      }
+      .result .kicker {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        font-size: 19px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+      }
+      .big-answer {
+        font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 700;
+        font-size: clamp(84px, 26vw, 150px); line-height: 0.95; color: var(--ink);
+        font-variant-numeric: tabular-nums; margin: 2px 0 0;
+      }
+      .big-answer .wide-word {
+        display: block; font-family: "Barlow Condensed", sans-serif;
+        font-size: clamp(22px, 6vw, 30px); letter-spacing: 0.22em;
+        color: var(--green-text); text-transform: uppercase; font-weight: 600; margin-top: 4px;
+      }
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px;
+      }
+      @media (max-width: 620px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+      .stat {
+        background: var(--bg); border: 1px solid var(--line-soft);
+        border-radius: 8px; padding: 10px 6px 12px;
+      }
+      .stat .num {
+        font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700;
+        font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums;
+      }
+      .stat .cap {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        font-size: 15.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint);
+      }
+      .result .note { text-align: left; }
+
+      /* ---------- stack visual ---------- */
+      .section-head {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 700;
+        font-size: 24px; letter-spacing: 0.05em; text-transform: uppercase;
+        margin: 26px 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+      }
+      .section-head .sub { font-family: "Barlow", sans-serif; font-size: 14.5px; letter-spacing: 0; text-transform: none; color: var(--faint); font-weight: 400; }
+      .stack-box {
+        background: var(--bg-panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px 12px 14px; margin-top: 10px;
+      }
+      .stack-row { display: flex; align-items: center; gap: 8px; margin-bottom: var(--gap, 4px); }
+      .stack-row:last-child { margin-bottom: 0; }
+      .row-tag {
+        flex: 0 0 30px; text-align: right; position: relative; z-index: 1;
+        font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700;
+        font-size: 15px; color: var(--faint); font-variant-numeric: tabular-nums;
+      }
+      .row-tag.bottom-tag { color: var(--green-text); }
+      .row-blocks { flex: 1 1 auto; display: flex; justify-content: center; gap: var(--gap, 4px); min-width: 0; }
+      .blk {
+        /* Block width is pure CSS: each block takes an equal share of
+           the row, divided by --B (the bottom-row width). Every row's
+           container is the same width, so blocks stay one uniform size
+           with no JavaScript measuring — nothing to rebuild, and no
+           layout shift, when the viewport changes size mid-scroll. */
+        width: calc((100% - (var(--B, 12) - 1) * var(--gap, 4px)) / var(--B, 12));
+        max-width: 48px; aspect-ratio: 1 / 0.72; height: auto;
+        border-radius: 3px; flex: 0 0 auto; min-width: 0;
+        background: linear-gradient(180deg, #5b6860, var(--steel-block));
+        border: 1px solid var(--steel-block-edge);
+      }
+      .blk.green {
+        background: linear-gradient(180deg, #0a8547, var(--green));
+        border-color: #2fbf71;
+        box-shadow: 0 0 0 1px rgba(4,106,56,0.35), 0 2px 10px rgba(4,106,56,0.35);
+      }
+      .blk.ghost {
+        background: transparent; border: 1px dashed #3d4741;
+      }
+      .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+      .bar-row .row-tag { flex-basis: 44px; }
+      .bar-track { flex: 1; height: 16px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+      .bar-fill { height: 100%; background: var(--steel-block); border-right: 1px solid var(--steel-block-edge); }
+      .bar-fill.green { background: var(--green); }
+      .ground {
+        height: 6px; background: repeating-linear-gradient(90deg, #3a443e 0 14px, #2c342f 14px 28px);
+        border-radius: 2px; margin-top: 12px;
+      }
+      .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-size: 14.5px; }
+      .legend .sw { display: inline-block; width: 16px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+      .sw.green { background: var(--green); border: 1px solid #2fbf71; }
+      .sw.steel { background: var(--steel-block); border: 1px solid var(--steel-block-edge); }
+      .sw.ghost { background: transparent; border: 1px dashed #3d4741; }
+
+      /* ---------- row list ---------- */
+      .rowlist {
+        list-style: none; margin: 10px 0 0; padding: 0;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px;
+      }
+      .rowlist li {
+        background: var(--bg-panel); border: 1px solid var(--line-soft);
+        border-radius: 8px; padding: 9px 12px;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      }
+      .rowlist .rname { color: var(--muted); font-size: 15px; font-weight: 500; }
+      .rowlist .rname .tag {
+        display: inline-block; font-family: "Barlow Condensed", sans-serif; font-weight: 700;
+        font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+        color: var(--green-text); margin-left: 6px;
+      }
+      .rowlist .rname .tag.top-tag { color: var(--amber); }
+      .rowlist .rcount {
+        font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700;
+        font-size: 24px; font-variant-numeric: tabular-nums;
+      }
+      .rowlist li.is-bottom { border-color: var(--green); background: rgba(4,106,56,0.14); }
+      .rowlist li.is-bottom .rcount { color: var(--green-text); }
+
+      .empty-msg {
+        background: var(--bg-panel); border: 1px dashed var(--line);
+        border-radius: var(--radius); padding: 22px 16px; text-align: center;
+        color: var(--muted); font-size: 16.5px;
+      }
+      [hidden] { display: none !important; }
+
+      footer {
+        margin-top: 30px; border-top: 1px solid var(--line-soft); padding-top: 14px;
+        color: var(--faint); font-size: 14.5px; max-width: 62ch;
+      }
+      footer strong { color: var(--muted); }
+      .visit-counter {
+        margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft);
+        font-size: 14.5px; color: var(--faint);
+        display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+      }
+      .visit-counter .vc-num {
+        font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700;
+        font-size: 22px; color: var(--green-text); font-variant-numeric: tabular-nums; line-height: 1;
+      }
+      .visit-counter .vc-label {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="masthead">
+        <h1>Rebar Pyramid <span class="accent">Calculator</span></h1>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="How you want to figure the stack">
+        <button class="tab" id="tab-tons" role="tab" aria-selected="true" aria-controls="panel-tons">By tonnage</button>
+        <button class="tab" id="tab-bundles" role="tab" aria-selected="false" aria-controls="panel-bundles">By bundle count</button>
+        <button class="tab" id="tab-spools" role="tab" aria-selected="false" aria-controls="panel-spools">Spools</button>
+      </div>
+
+      <!-- Mode A: tonnage -->
+      <section class="panel" id="panel-tons" role="tabpanel" aria-labelledby="tab-tons">
+        <div class="fields">
+          <div class="field">
+            <label for="tons">Total run <span class="unit">— tons</span></label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-target="tons" data-delta="-0.5" aria-label="Tons down">−</button>
+              <input id="tons" type="number" inputmode="decimal" min="0" step="0.5" value="150" />
+              <button class="step-btn" type="button" data-target="tons" data-delta="0.5" aria-label="Tons up">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bundleWeight">Bundle weight <span class="unit">— lb each</span></label>
+            <div class="presets presets-inline">
+              <div class="presets-label" id="presetsLabel">Quick fill <span class="unit">— bar length</span></div>
+              <div class="preset-grid" role="group" aria-labelledby="presetsLabel">
+                <button type="button" class="preset-btn" data-weight="2000" aria-pressed="false"><span class="preset-len">20s</span><span class="preset-wt">2,000 lb</span></button>
+                <button type="button" class="preset-btn" data-weight="5350" aria-pressed="false"><span class="preset-len">40s</span><span class="preset-wt">5,350 lb</span></button>
+                <button type="button" class="preset-btn" data-weight="8000" aria-pressed="false"><span class="preset-len">60s</span><span class="preset-wt">8,000 lb</span></button>
+              </div>
+            </div>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-target="bundleWeight" data-delta="-50" aria-label="Bundle weight down">−</button>
+              <input id="bundleWeight" type="number" inputmode="decimal" min="0" step="50" value="5350" />
+              <button class="step-btn" type="button" data-target="bundleWeight" data-delta="50" aria-label="Bundle weight up">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="conversion" id="conversion" aria-live="polite"></div>
+        <div class="note" id="leftoverNote" hidden></div>
+        <p class="tab-note"><strong>How it figures:</strong> 1 ton = 2,000 lb — total pounds ÷ bundle weight = bundles. Start at 2 on top and add a row underneath until the pyramid holds them all.</p>
+      </section>
+
+      <!-- Mode B: bundle count -->
+      <section class="panel" id="panel-bundles" role="tabpanel" aria-labelledby="tab-bundles" hidden>
+        <div class="fields single">
+          <div class="field">
+            <label for="bundleCount">Bundles in the stack</label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-target="bundleCount" data-delta="-1" aria-label="Bundles down">−</button>
+              <input id="bundleCount" type="number" inputmode="numeric" min="0" step="1" value="77" />
+              <button class="step-btn" type="button" data-target="bundleCount" data-delta="1" aria-label="Bundles up">+</button>
+            </div>
+            <p class="hint">Already know the bundle count? Skip the tonnage and punch it in here.</p>
+          </div>
+        </div>
+        <p class="tab-note"><strong>How it figures:</strong> Start at 2 on top and add a row underneath — 3, 4, 5, and so on — until the pyramid holds all your bundles. That last row is the bottom width.</p>
+      </section>
+
+      <!-- Mode C: spools -->
+      <section class="panel" id="panel-spools" role="tabpanel" aria-labelledby="tab-spools" hidden>
+        <div class="fields">
+          <div class="field">
+            <label for="spoolTons">Total run <span class="unit">— tons</span></label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-target="spoolTons" data-delta="-0.5" aria-label="Tons down">−</button>
+              <input id="spoolTons" type="number" inputmode="decimal" min="0" step="0.5" value="500" />
+              <button class="step-btn" type="button" data-target="spoolTons" data-delta="0.5" aria-label="Tons up">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="spoolWeight">Spool weight <span class="unit">— lb each</span></label>
+            <div class="presets presets-inline">
+              <div class="presets-label" id="spoolPresetsLabel">Quick fill <span class="unit">— spool size</span></div>
+              <div class="preset-grid" role="group" aria-labelledby="spoolPresetsLabel">
+                <button type="button" class="preset-btn spool-preset-btn" data-weight="4000" aria-pressed="false"><span class="preset-len">4,000</span><span class="preset-wt">lb spool</span></button>
+                <button type="button" class="preset-btn spool-preset-btn" data-weight="6800" aria-pressed="false"><span class="preset-len">6,800</span><span class="preset-wt">lb spool</span></button>
+                <button type="button" class="preset-btn spool-preset-btn" data-weight="9800" aria-pressed="false"><span class="preset-len">9,800</span><span class="preset-wt">lb spool</span></button>
+              </div>
+            </div>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-target="spoolWeight" data-delta="-50" aria-label="Spool weight down">−</button>
+              <input id="spoolWeight" type="number" inputmode="decimal" min="0" step="50" value="4000" />
+              <button class="step-btn" type="button" data-target="spoolWeight" data-delta="50" aria-label="Spool weight up">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="conversion" id="spoolConversion" aria-live="polite"></div>
+        <p class="tab-note"><strong>How it figures:</strong> Total pounds ÷ spool weight = total spools. 4,000 lb spools stack 3 high; every other size stacks 4 high — total spools ÷ that height = the number of stacks.</p>
+      </section>
+
+      <div class="empty-msg" id="emptyMsg" hidden></div>
+
+      <div id="results">
+        <!-- Result -->
+        <section class="result" aria-live="polite">
+          <div class="kicker">Bottom row needs to be</div>
+          <div class="big-answer"><span id="answerBottom">12</span><span class="wide-word">bundles wide</span></div>
+          <div class="stats">
+            <div class="stat"><div class="num" id="statBundles">77</div><div class="cap">Bundles</div></div>
+            <div class="stat"><div class="num" id="statRows">11</div><div class="cap">Rows tall</div></div>
+            <div class="stat"><div class="num" id="statTop">2</div><div class="cap">On top row</div></div>
+            <div class="stat"><div class="num" id="statCapacity">77</div><div class="cap">Full pyramid holds</div></div>
+          </div>
+          <div class="math-line" id="bumpNote" hidden></div>
+          <div class="note green-note" id="perfectNote" hidden></div>
+        </section>
+
+        <!-- Visual stack -->
+        <h2 class="section-head">The stack <span class="sub" id="stackSub">— drawn bundle by bundle</span></h2>
+        <div class="stack-box">
+          <div id="stackVisual"></div>
+          <div class="ground" aria-hidden="true"></div>
+          <div class="legend">
+            <span><span class="sw green"></span>Bottom row</span>
+            <span><span class="sw steel"></span>Bundle</span>
+            <span id="legendGhost"><span class="sw ghost"></span>Empty spot on top row</span>
+          </div>
+        </div>
+
+        <!-- Row by row -->
+        <h2 class="section-head">Row by row</h2>
+        <ol class="rowlist" id="rowList"></ol>
+      </div>
+
+      <div id="spoolResults" hidden>
+        <!-- Total spools -->
+        <section class="result" aria-live="polite">
+          <div class="kicker">Total spools</div>
+          <div class="big-answer"><span id="spoolTotal">250</span><span class="wide-word">spools</span></div>
+          <div class="math-line" id="spoolMath" hidden></div>
+        </section>
+
+        <!-- Stacks: total ÷ stack height (3 high for 4,000 lb spools, 4 high otherwise) -->
+        <section class="result" aria-live="polite">
+          <div class="kicker" id="spoolStacksKicker">Stacks — 3 high</div>
+          <div class="big-answer"><span id="spoolPerStack">84</span><span class="wide-word">stacks</span></div>
+          <div class="math-line" id="spoolStackMath" hidden></div>
+        </section>
+      </div>
+
+      <footer>
+        <div class="visit-counter" id="visitCounter" hidden>
+          <span class="vc-num" id="visitCount">–</span>
+          <span class="vc-label">times opened</span>
+          <span>— counts every open, so the same person checking back counts again.</span>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var fmt = new Intl.NumberFormat("en-US");
+        var fmtLb = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+        var fmt2 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+        var els = {
+          tons: document.getElementById("tons"),
+          weight: document.getElementById("bundleWeight"),
+          count: document.getElementById("bundleCount"),
+          conversion: document.getElementById("conversion"),
+          leftoverNote: document.getElementById("leftoverNote"),
+          emptyMsg: document.getElementById("emptyMsg"),
+          results: document.getElementById("results"),
+          answerBottom: document.getElementById("answerBottom"),
+          statBundles: document.getElementById("statBundles"),
+          statRows: document.getElementById("statRows"),
+          statTop: document.getElementById("statTop"),
+          statCapacity: document.getElementById("statCapacity"),
+          bumpNote: document.getElementById("bumpNote"),
+          perfectNote: document.getElementById("perfectNote"),
+          stackVisual: document.getElementById("stackVisual"),
+          stackSub: document.getElementById("stackSub"),
+          legendGhost: document.getElementById("legendGhost"),
+          rowList: document.getElementById("rowList"),
+          panelTons: document.getElementById("panel-tons"),
+          panelBundles: document.getElementById("panel-bundles"),
+          tabTons: document.getElementById("tab-tons"),
+          tabBundles: document.getElementById("tab-bundles"),
+          spoolTons: document.getElementById("spoolTons"),
+          spoolWeight: document.getElementById("spoolWeight"),
+          spoolConversion: document.getElementById("spoolConversion"),
+          spoolResults: document.getElementById("spoolResults"),
+          spoolTotal: document.getElementById("spoolTotal"),
+          spoolMath: document.getElementById("spoolMath"),
+          spoolPerStack: document.getElementById("spoolPerStack"),
+          spoolStackMath: document.getElementById("spoolStackMath"),
+          spoolStacksKicker: document.getElementById("spoolStacksKicker"),
+          panelSpools: document.getElementById("panel-spools"),
+          tabSpools: document.getElementById("tab-spools")
+        };
+
+        var mode = "tons";
+        var lastSol = null;
+        var lastStackKey = null;
+        var lastRowKey = null;
+        var presetBtns = document.querySelectorAll("#panel-tons .preset-btn");
+        var spoolPresetBtns = document.querySelectorAll(".spool-preset-btn");
+
+        function syncPresets() {
+          var w = num(els.weight);
+          presetBtns.forEach(function (btn) {
+            var active = !isNaN(w) && w === parseFloat(btn.getAttribute("data-weight"));
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+          });
+        }
+
+        function syncSpoolPresets() {
+          var w = num(els.spoolWeight);
+          spoolPresetBtns.forEach(function (btn) {
+            var active = !isNaN(w) && w === parseFloat(btn.getAttribute("data-weight"));
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+          });
+        }
+
+        function num(input) {
+          var v = parseFloat(input.value);
+          return isNaN(v) ? NaN : v;
+        }
+
+        /* Full pyramid capacity for bottom width B: B + (B-1) + ... + 2 */
+        function capacity(B) {
+          if (B < 2) return B;
+          return (B * (B + 1)) / 2 - 1;
+        }
+
+        /* Fill rows bottom-up for bottom width B holding T bundles.
+           Returns array bottom->top of {cap, placed}. Only the top row can be partial. */
+        function fillRows(B, T) {
+          var rows = [];
+          var remaining = T;
+          var cap = B;
+          while (remaining > 0 && cap >= 1) {
+            var placed = Math.min(cap, remaining);
+            rows.push({ cap: cap, placed: placed });
+            remaining -= placed;
+            cap -= 1;
+          }
+          return rows;
+        }
+
+        /* The counting series that sizes the stack, top row first:
+           "2 + 3 + 4 + … + B". Long series are abbreviated in the middle
+           so the note stays readable for very large runs. */
+        function seriesText(B) {
+          if (B < 2) return "1";
+          var parts = [];
+          for (var i = 2; i <= B; i++) parts.push(i);
+          if (parts.length > 12) {
+            return parts.slice(0, 5).join(" + ") + " + … + " + parts[parts.length - 1];
+          }
+          return parts.join(" + ");
+        }
+
+        /* Start at 2 on top, then add a row underneath — each new row
+           one wider than the row above it — until the pyramid's total
+           spots can hold the whole run. That last row added is the
+           bottom width: the first, narrowest size where it all fits.
+           Example, 56 bundles: 2 + 3 + … + 10 = 54 spots, not enough,
+           so the 11 row goes in — bottom is 11 wide, full pyramid
+           holds 65. The bundles themselves stack up from that bottom
+           row, each row one less than the row below it. */
+        function solvePyramid(T) {
+          if (T <= 0) return null;
+          if (T === 1) return { bottom: 1, rows: [{ cap: 1, placed: 1 }], capacity: 1 };
+          var B = 2;
+          while (capacity(B) < T) B++;
+          return { bottom: B, rows: fillRows(B, T), capacity: capacity(B) };
+        }
+
+        function showEmpty(msg) {
+          els.emptyMsg.textContent = msg;
+          els.emptyMsg.hidden = false;
+          els.results.hidden = true;
+        }
+        function hideEmpty() {
+          els.emptyMsg.hidden = true;
+          els.results.hidden = false;
+        }
+        function showSpoolEmpty(msg) {
+          els.emptyMsg.textContent = msg;
+          els.emptyMsg.hidden = false;
+          els.spoolResults.hidden = true;
+        }
+        function hideSpoolEmpty() {
+          els.emptyMsg.hidden = true;
+          els.spoolResults.hidden = false;
+        }
+
+        /* Spools: total pounds ÷ spool weight, rounded up — part of a
+           spool still takes a whole spool to cover the run. Stack
+           height depends on the spool size: 4,000 lb spools stack only
+           3 high; every other spool weight stacks 4 high. The stacks
+           box is the total ÷ that height, also rounded up — that's the
+           number of stacks, not per stack. */
+        function calculateSpools() {
+          syncSpoolPresets();
+          var tons = num(els.spoolTons);
+          var weight = num(els.spoolWeight);
+          if (isNaN(tons) || isNaN(weight) || tons <= 0 || weight <= 0) {
+            els.spoolConversion.textContent = "Enter the total run in tons and the weight of one spool in pounds.";
+            showSpoolEmpty("Punch in the tonnage and spool weight and the spool count figures itself out.");
+            return;
+          }
+          var totalLb = tons * 2000;
+          var exact = totalLb / weight;
+          var total = Math.ceil(exact);
+          var stackHeight = weight === 4000 ? 3 : 4;
+          var stacks = Math.ceil(total / stackHeight);
+          els.spoolStacksKicker.textContent = "Stacks — " + stackHeight + " high";
+          els.spoolConversion.innerHTML =
+            "<span class=\"math\">" + fmtLb.format(tons) + " tons = " + fmt.format(Math.round(totalLb)) + " lb</span>" +
+            " &divide; <span class=\"math\">" + fmtLb.format(weight) + " lb per spool</span>" +
+            " = <span class=\"spool-count\">" + fmt.format(total) + (total === 1 ? " spool" : " spools") + "</span>";
+          hideSpoolEmpty();
+          els.spoolTotal.textContent = fmt.format(total);
+          if (total !== exact) {
+            els.spoolMath.innerHTML =
+              "<strong>" + fmt.format(Math.round(totalLb)) + " &divide; " + fmtLb.format(weight) + " = " + fmt2.format(exact) + "</strong> — rounds up to " + fmt.format(total) + " spools";
+            els.spoolMath.hidden = false;
+          } else {
+            els.spoolMath.hidden = true;
+          }
+          els.spoolPerStack.textContent = fmt.format(stacks);
+          if (total % stackHeight === 0) {
+            els.spoolStackMath.innerHTML =
+              "<strong>" + fmt.format(total) + " &divide; " + stackHeight + " = " + fmt.format(stacks) + "</strong> stacks, " + stackHeight + " high";
+          } else {
+            els.spoolStackMath.innerHTML =
+              "<strong>" + fmt.format(total) + " &divide; " + stackHeight + " = " + fmt2.format(total / stackHeight) + "</strong> — rounds up to " + fmt.format(stacks) + " stacks, " + stackHeight + " high";
+          }
+          els.spoolStackMath.hidden = false;
+        }
+
+        function render(T, sol) {
+          lastSol = sol;
+          els.answerBottom.textContent = fmt.format(sol.bottom);
+          els.statBundles.textContent = fmt.format(T);
+          els.statRows.textContent = fmt.format(sol.rows.length);
+          els.statTop.textContent = fmt.format(sol.rows[sol.rows.length - 1].placed);
+          els.statCapacity.textContent = fmt.format(sol.capacity);
+
+          var topPlaced = sol.rows[sol.rows.length - 1].placed;
+          var isPerfect = T === sol.capacity && sol.bottom >= 2;
+
+          /* Just the math, one line — the short explanation sits in
+             the bundle panels above. */
+          if (!isPerfect && sol.bottom >= 2) {
+            els.bumpNote.innerHTML =
+              "<strong>" + seriesText(sol.bottom) + " = " + fmt.format(sol.capacity) + "</strong> spots";
+            els.bumpNote.hidden = false;
+          } else {
+            els.bumpNote.hidden = true;
+          }
+
+          /* perfect fit note */
+          if (isPerfect) {
+            els.perfectNote.textContent = "Perfect pyramid — " + seriesText(sol.bottom) + " = " + fmt.format(T) + ". This run fills the stack exactly, from " + fmt.format(sol.bottom) + " on the bottom up to 2 on top. No empty spots.";
+            els.perfectNote.hidden = false;
+          } else {
+            els.perfectNote.hidden = true;
+          }
+
+          renderStack(sol);
+          renderRowList(sol);
+        }
+
+        function renderStack(sol) {
+          var rows = sol.rows;
+          var T = 0;
+          rows.forEach(function (r) { T += r.placed; });
+          var visual = els.stackVisual;
+          /* Rebuild ONLY when the stack itself changes — never for a
+             viewport or container size change. Block sizing is pure
+             CSS (see .blk), so the drawing adapts to any width on its
+             own. The old code measured the container in JS and rebuilt
+             on resize; phones fire resizes while scrolling (browser bar
+             showing/hiding, scrollbar width wobble), and each rebuild
+             changed the stack's height after the scroll position had
+             been restored, so the browser clamped the scroll and the
+             page appeared to reset. Nothing here moves during scroll
+             now. */
+          var stackKey = sol.bottom + "|" + T + "|" + rows.length + "|" +
+            rows[rows.length - 1].cap + "|" + rows[rows.length - 1].placed;
+          if (stackKey === lastStackKey && visual.childNodes.length > 0) return;
+          lastStackKey = stackKey;
+          visual.innerHTML = "";
+
+          var topRow = rows[rows.length - 1];
+          var hasGhost = topRow.placed < topRow.cap && rows.length > 1;
+          els.legendGhost.style.display = hasGhost ? "" : "none";
+
+          if (T <= 600) {
+            els.stackSub.textContent = "— drawn bundle by bundle";
+            var B = sol.bottom;
+            /* One uniform block size for every row: the CSS divides the
+               row width by --B, so the bottom row exactly fills the space
+               between the row numbers and each row up is exactly one
+               block narrower, keeping a true pyramid slope — at any
+               screen width, with no measuring and no redraws. */
+            var gap = B <= 22 ? 4 : B <= 44 ? 3 : 2;
+            visual.style.setProperty("--B", B);
+            visual.style.setProperty("--gap", gap + "px");
+            /* top row first */
+            for (var i = rows.length - 1; i >= 0; i--) {
+              var r = rows[i];
+              var rowDiv = document.createElement("div");
+              rowDiv.className = "stack-row";
+              var tag = document.createElement("div");
+              tag.className = "row-tag" + (i === 0 ? " bottom-tag" : "");
+              tag.textContent = r.placed;
+              rowDiv.appendChild(tag);
+              var blocks = document.createElement("div");
+              blocks.className = "row-blocks";
+              /* Empty spots go on the left, filled bundles on the right. */
+              if (i === rows.length - 1 && hasGhost) {
+                for (var g = 0; g < r.cap - r.placed; g++) {
+                  var gh = document.createElement("span");
+                  gh.className = "blk ghost";
+                  blocks.appendChild(gh);
+                }
+              }
+              for (var j = 0; j < r.placed; j++) {
+                var b = document.createElement("span");
+                b.className = "blk" + (i === 0 ? " green" : "");
+                blocks.appendChild(b);
+              }
+              rowDiv.appendChild(blocks);
+              var spacer = document.createElement("div");
+              spacer.className = "row-tag";
+              spacer.textContent = "";
+              rowDiv.appendChild(spacer);
+              visual.appendChild(rowDiv);
+            }
+          } else {
+            els.stackSub.textContent = "— too many bundles to draw one by one, bars show each row's share";
+            els.legendGhost.style.display = "none";
+            for (var k = rows.length - 1; k >= 0; k--) {
+              var rr = rows[k];
+              var barRow = document.createElement("div");
+              barRow.className = "bar-row";
+              var btag = document.createElement("div");
+              btag.className = "row-tag" + (k === 0 ? " bottom-tag" : "");
+              btag.textContent = rr.placed;
+              barRow.appendChild(btag);
+              var track = document.createElement("div");
+              track.className = "bar-track";
+              var fill = document.createElement("div");
+              fill.className = "bar-fill" + (k === 0 ? " green" : "");
+              fill.style.width = (sol.bottom > 0 ? (rr.placed / sol.bottom) * 100 : 0) + "%";
+              track.appendChild(fill);
+              barRow.appendChild(track);
+              var sp = document.createElement("div");
+              sp.className = "row-tag";
+              barRow.appendChild(sp);
+              visual.appendChild(barRow);
+            }
+          }
+        }
+
+        function renderRowList(sol) {
+          /* Same guard as the stack drawing: an unchanged list is left
+             completely alone, so a recalculation with the same numbers
+             (e.g. an input blurring as the user starts to scroll) can't
+             churn the DOM or shift the page. */
+          var rowKey = sol.rows.map(function (r) { return r.placed; }).join(",");
+          if (rowKey === lastRowKey && els.rowList.childNodes.length > 0) return;
+          lastRowKey = rowKey;
+          var list = els.rowList;
+          list.innerHTML = "";
+          /* bottom row first */
+          sol.rows.forEach(function (r, i) {
+            var li = document.createElement("li");
+            if (i === 0) li.className = "is-bottom";
+            var name = document.createElement("span");
+            name.className = "rname";
+            var label = "Row " + (i + 1);
+            name.textContent = label;
+            if (i === 0) {
+              var t1 = document.createElement("span");
+              t1.className = "tag";
+              t1.textContent = "Bottom";
+              name.appendChild(t1);
+            }
+            if (i === sol.rows.length - 1 && sol.rows.length > 1) {
+              var t2 = document.createElement("span");
+              t2.className = "tag top-tag";
+              t2.textContent = "Top";
+              name.appendChild(t2);
+            }
+            var count = document.createElement("span");
+            count.className = "rcount";
+            count.textContent = fmt.format(r.placed);
+            li.appendChild(name);
+            li.appendChild(count);
+            list.appendChild(li);
+          });
+        }
+
+        function calculate() {
+          if (mode === "spools") { calculateSpools(); return; }
+          syncPresets();
+          var T;
+          if (mode === "tons") {
+            var tons = num(els.tons);
+            var weight = num(els.weight);
+            els.leftoverNote.hidden = true;
+            if (isNaN(tons) || isNaN(weight) || tons <= 0 || weight <= 0) {
+              els.conversion.textContent = "Enter the total run in tons and the weight of one bundle in pounds.";
+              showEmpty("Punch in the tonnage and bundle weight and the stack figures itself out.");
+              return;
+            }
+            var totalLb = tons * 2000;
+            var whole = Math.floor(totalLb / weight);
+            var leftover = totalLb - whole * weight;
+            els.conversion.innerHTML =
+              "<span class=\"math\">" + fmtLb.format(tons) + " tons = " + fmt.format(Math.round(totalLb)) + " lb</span>" +
+              " &divide; <span class=\"math\">" + fmtLb.format(weight) + " lb per bundle</span>" +
+              " = <span class=\"bundle-count\">" + fmt.format(whole) + (whole === 1 ? " bundle" : " bundles") + "</span>";
+            if (leftover > 0.001) {
+              els.leftoverNote.innerHTML =
+                "Leftover: <strong>" + fmtLb.format(leftover) + " lb</strong> — that's short of one more full bundle, so it's not counted in the stack.";
+              els.leftoverNote.hidden = false;
+            }
+            T = whole;
+            if (T < 1) {
+              showEmpty("That run comes out to less than one full bundle — nothing to stack yet.");
+              return;
+            }
+          } else {
+            var c = num(els.count);
+            if (isNaN(c) || c < 1) {
+              showEmpty("Enter how many bundles are in the stack.");
+              return;
+            }
+            T = Math.floor(c);
+          }
+
+          hideEmpty();
+          var sol = solvePyramid(T);
+          if (T === 1) {
+            render(T, sol);
+            els.bumpNote.innerHTML = "A single bundle doesn't pyramid — it just sits on its own, 1 wide.";
+            els.bumpNote.hidden = false;
+            els.perfectNote.hidden = true;
+            return;
+          }
+          render(T, sol);
+        }
+
+        /* tabs */
+        function setMode(next) {
+          mode = next;
+          els.tabTons.setAttribute("aria-selected", next === "tons" ? "true" : "false");
+          els.tabBundles.setAttribute("aria-selected", next === "bundles" ? "true" : "false");
+          els.tabSpools.setAttribute("aria-selected", next === "spools" ? "true" : "false");
+          els.panelTons.hidden = next !== "tons";
+          els.panelBundles.hidden = next !== "bundles";
+          els.panelSpools.hidden = next !== "spools";
+          els.results.hidden = next === "spools";
+          els.spoolResults.hidden = next !== "spools";
+          calculate();
+        }
+        els.tabTons.addEventListener("click", function () { setMode("tons"); });
+        els.tabBundles.addEventListener("click", function () { setMode("bundles"); });
+        els.tabSpools.addEventListener("click", function () { setMode("spools"); });
+
+        /* bundle weight presets: 20s / 40s / 60s */
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            els.weight.value = btn.getAttribute("data-weight");
+            calculate();
+          });
+        });
+
+        /* spool weight presets: 4,000 / 6,800 / 9,800 lb */
+        spoolPresetBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            els.spoolWeight.value = btn.getAttribute("data-weight");
+            calculate();
+          });
+        });
+
+        /* steppers */
+        var stepBtns = document.querySelectorAll(".step-btn");
+        stepBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var input = document.getElementById(btn.getAttribute("data-target"));
+            var delta = parseFloat(btn.getAttribute("data-delta"));
+            var cur = parseFloat(input.value);
+            if (isNaN(cur)) cur = 0;
+            var next = cur + delta;
+            if (next < 0) next = 0;
+            /* keep tons tidy to one decimal */
+            next = Math.round(next * 10) / 10;
+            input.value = next;
+            calculate();
+          });
+        });
+
+        [els.tons, els.weight, els.count, els.spoolTons, els.spoolWeight].forEach(function (input) {
+          input.addEventListener("input", calculate);
+          input.addEventListener("change", calculate);
+          /* Scrolling with a number box still focused must scroll the
+             page, not spin the number up or down. */
+          input.addEventListener("wheel", function () {
+            if (document.activeElement === input) input.blur();
+          }, { passive: true });
+        });
+
+        /* No resize handling at all, on purpose. Block sizing is pure
+           CSS, so the stack needs no redraw when the viewport changes —
+           and phones fire resize events mid-scroll (browser bar
+           showing/hiding, scrollbar and keyboard wobble). The previous
+           build redrew the stack on width changes and then restored
+           the scroll position, but the redrawn stack's height settled
+           a frame later, after the restore, so the browser clamped
+           the scroll and the page looked like it reset while
+           scrolling. With no scroll-time DOM or layout work at all,
+           there is nothing left to yank the page around. */
+
+        calculate();
+
+        /* ---------- visit counter ----------
+           Each open pings a shared counter once and shows the running
+           total down in the footer. Counts opens, not people. If the
+           counter service can't be reached, the line just stays hidden. */
+        (function () {
+          var box = document.getElementById("visitCounter");
+          var numEl = document.getElementById("visitCount");
+          if (!box || !numEl || !window.fetch) return;
+          var controller = window.AbortController ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+          fetch("https://count.marvinemail.com/hit", controller ? { signal: controller.signal } : undefined)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (timer) clearTimeout(timer);
+              if (d && typeof d.value === "number") {
+                numEl.textContent = fmt.format(d.value);
+                box.hidden = false;
+              }
+            })
+            .catch(function () { if (timer) clearTimeout(timer); /* counter unreachable — leave it hidden */ });
+        })();
+      })();
+    </script>
+  </body>
+</html>
