@@ -360,7 +360,7 @@
         </div>
         <div class="conversion" id="conversion" aria-live="polite"></div>
         <div class="note" id="leftoverNote" hidden></div>
-        <p class="tab-note"><strong>How it figures:</strong> 1 ton = 2,000 lb — total pounds ÷ bundle weight = bundles. Start at 2 on top and add a row underneath until the pyramid holds them all. The bundles stack up from the bottom, so the top row takes what's left — and if that would leave just 1 on top, the bottom widens until the top row holds at least 2.</p>
+        <p class="tab-note"><strong>How it figures:</strong> 1 ton = 2,000 lb — total pounds ÷ bundle weight = bundles. Start at 2 on top and add a row underneath until the pyramid holds them all.</p>
       </section>
 
       <!-- Mode B: bundle count -->
@@ -376,7 +376,7 @@
             <p class="hint">Already know the bundle count? Skip the tonnage and punch it in here.</p>
           </div>
         </div>
-        <p class="tab-note"><strong>How it figures:</strong> Start at 2 on top and add a row underneath — 3, 4, 5, and so on — until the pyramid holds all your bundles. That last row is the bottom width. The bundles stack up from the bottom, so the top row takes what's left — and if that would leave just 1 on top, the bottom widens until the top row holds at least 2.</p>
+        <p class="tab-note"><strong>How it figures:</strong> Start at 2 on top and add a row underneath — 3, 4, 5, and so on — until the pyramid holds all your bundles. That last row is the bottom width.</p>
       </section>
 
       <!-- Mode C: spools -->
@@ -575,20 +575,6 @@
           return parts.join(" + ");
         }
 
-        /* The stack as actually drawn, top row first: the placed count
-           of every row, in the order the picture shows them. This is
-           the math line under the answer, so the line always adds up
-           to exactly what the picture shows — no separate sizing
-           series that the drawing doesn't match. */
-        function placedSeriesText(sol) {
-          var parts = [];
-          for (var i = sol.rows.length - 1; i >= 0; i--) parts.push(sol.rows[i].placed);
-          if (parts.length > 12) {
-            return parts.slice(0, 5).join(" + ") + " + … + " + parts[parts.length - 1];
-          }
-          return parts.join(" + ");
-        }
-
         /* Start at 2 on top, then add a row underneath — each new row
            one wider than the row above it — until the pyramid's total
            spots can hold the whole run. That last row added is the
@@ -596,29 +582,13 @@
            Example, 56 bundles: 2 + 3 + … + 10 = 54 spots, not enough,
            so the 11 row goes in — bottom is 11 wide, full pyramid
            holds 65. The bundles themselves stack up from that bottom
-           row, each row one less than the row below it, so the top
-           row takes whatever is left.
-           The top row must never hold less than 2: if stacking up
-           from the bottom would leave a single bundle sitting on
-           top, the bottom widens — one row wider at a time, restacking
-           each time — until the top row holds at least 2. Example,
-           64 bundles: bottom 11 stacks up to a lone 1 on top, and so
-           do bottoms 12 and 13, so the bottom widens to 14, where
-           the stack tops out at 4. (A single bundle on its own,
-           T = 1, is the one case with nothing to widen against.) */
+           row, each row one less than the row below it. */
         function solvePyramid(T) {
           if (T <= 0) return null;
-          if (T === 1) return { bottom: 1, rows: [{ cap: 1, placed: 1 }], capacity: 1, widenedFrom: null };
+          if (T === 1) return { bottom: 1, rows: [{ cap: 1, placed: 1 }], capacity: 1 };
           var B = 2;
           while (capacity(B) < T) B++;
-          var rows = fillRows(B, T);
-          var widenedFrom = null;
-          while (rows[rows.length - 1].placed === 1 && B < T) {
-            if (widenedFrom === null) widenedFrom = B;
-            B++;
-            rows = fillRows(B, T);
-          }
-          return { bottom: B, rows: rows, capacity: capacity(B), widenedFrom: widenedFrom };
+          return { bottom: B, rows: fillRows(B, T), capacity: capacity(B) };
         }
 
         function showEmpty(msg) {
@@ -696,20 +666,11 @@
           var topPlaced = sol.rows[sol.rows.length - 1].placed;
           var isPerfect = T === sol.capacity && sol.bottom >= 2;
 
-          /* Just the math, one line — and it's the math the picture
-             is actually doing: the placed count of every row, top
-             first, adding up to the bundle count. When the bottom
-             had to widen to keep the top row off 1, the line says
-             so and gives both widths. */
+          /* Just the math, one line — the short explanation sits in
+             the bundle panels above. */
           if (!isPerfect && sol.bottom >= 2) {
-            var mathHtml =
-              "<strong>" + placedSeriesText(sol) + " = " + fmt.format(T) + "</strong> bundles in the stack";
-            if (sol.widenedFrom !== null && sol.widenedFrom !== undefined) {
-              mathHtml +=
-                " — bottom widened from " + fmt.format(sol.widenedFrom) + " to " + fmt.format(sol.bottom) +
-                " so the top row holds " + fmt.format(topPlaced) + ", never 1";
-            }
-            els.bumpNote.innerHTML = mathHtml;
+            els.bumpNote.innerHTML =
+              "<strong>" + seriesText(sol.bottom) + " = " + fmt.format(sol.capacity) + "</strong> spots";
             els.bumpNote.hidden = false;
           } else {
             els.bumpNote.hidden = true;
